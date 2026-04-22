@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Estadística - Amplitud 6</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .cell-input {
+            @apply w-full h-10 p-1 text-center border-b-2 border-transparent outline-none transition-all font-bold text-base bg-white focus:border-blue-500;
+        }
+        .es-incorrecto {
+            background-color: #fee2e2 !important;
+            border-bottom-color: #ef4444 !important;
+            color: #b91c1c !important;
+        }
+        .es-correcto {
+            background-color: #dcfce7 !important;
+            border-bottom-color: #22c55e !important;
+            color: #15803d !important;
+        }
+        .table-header { @apply bg-slate-800 text-white font-bold text-[10px] uppercase py-3 border-r border-slate-700 text-center; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen py-8 px-4">
+
+    <div class="max-w-6xl mx-auto bg-white shadow-xl rounded-xl overflow-hidden">
+        <!-- Panel de Datos -->
+        <div class="p-6 bg-slate-900 text-white border-b border-slate-700">
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <h1 class="text-2xl font-black text-blue-400 uppercase tracking-tighter">Distribución de Frecuencias</h1>
+                    <p class="text-slate-400 text-xs">Complete la tabla basada en los datos recolectados</p>
+                </div>
+                <div class="text-right">
+                    <span class="block text-[10px] text-slate-500 font-bold uppercase">Puntaje</span>
+                    <span id="score" class="text-3xl font-black text-green-400">0 / 117</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Muestra Aleatoria -->
+                <div class="lg:col-span-2 bg-slate-800 p-4 rounded-lg border border-slate-700">
+                    <span class="text-[10px] font-bold text-blue-300 uppercase block mb-3">Muestra Aleatoria (n=50)</span>
+                    <div id="dataGrid" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <!-- Resumen de Cálculos -->
+                <div class="space-y-3 bg-slate-800/50 p-4 rounded-lg border border-slate-700">
+                    <div class="flex justify-between text-sm"><span class="text-slate-400">Límite Inicial (Xmin):</span> <span class="font-bold text-blue-400">11</span></div>
+                    <div class="flex justify-between text-sm"><span class="text-slate-400">Valor Máximo (Xmax):</span> <span class="font-bold text-blue-400">88</span></div>
+                    <div class="flex justify-between text-sm"><span class="text-slate-400">Amplitud (A):</span> <span class="font-bold text-yellow-400">6</span></div>
+                    <div class="pt-2 border-t border-slate-700 text-[10px] text-slate-500 italic">
+                        * Use 2 decimales para hi y Hi.<br>
+                        * Use números enteros para porcentajes.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla de Frecuencias -->
+        <div class="overflow-x-auto">
+            <table class="w-full border-collapse">
+                <thead>
+                    <tr>
+                        <th class="table-header w-12">Clase</th>
+                        <th class="table-header" colspan="2">Intervalos</th>
+                        <th class="table-header">M. Clase (xi)</th>
+                        <th class="table-header">F. Abs (fi)</th>
+                        <th class="table-header">F. Acum (Fi)</th>
+                        <th class="table-header">F. Rel (hi)</th>
+                        <th class="table-header">Rel. Acum (Hi)</th>
+                        <th class="table-header">%</th>
+                        <th class="table-header border-r-0">% Acum</th>
+                    </tr>
+                    <tr class="bg-slate-50 text-[9px] uppercase text-slate-400 font-bold border-b border-gray-200">
+                        <th>No.</th>
+                        <th class="border-r border-gray-200">Li</th>
+                        <th class="border-r border-gray-200">Ls</th>
+                        <th class="border-r border-gray-200">Punto Medio</th>
+                        <th class="border-r border-gray-200">Conteo</th>
+                        <th class="border-r border-gray-200">Suma Progr.</th>
+                        <th class="border-r border-gray-200">fi / n</th>
+                        <th class="border-r border-gray-200">Fi / n</th>
+                        <th class="border-r border-gray-200">hi * 100</th>
+                        <th>% Acumulado</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Datos específicos con las repeticiones solicitadas (34, 45, 50, etc.)
+        const data = [
+            11, 14, 15, 17, 19, 21, 22, 22, 24, 26, 27, 28, 34, 34, 34, 34, 38, 44, 44, 45, 45, 50, 50, 50, 50, 
+            51, 54, 54, 55, 57, 59, 59, 62, 62, 63, 65, 65, 67, 67, 67, 68, 70, 70, 71, 78, 79, 84, 87, 88, 88
+        ].sort((a,b) => a - b);
+
+        const n = data.length;
+        const A = 6; // Amplitud fija según tu instrucción
+        const xMin = 11;
+
+        // Mostrar datos en el panel
+        const dataGrid = document.getElementById('dataGrid');
+        data.forEach(v => {
+            const span = document.createElement('span');
+            span.className = "w-7 h-7 flex items-center justify-center bg-slate-700 border border-slate-600 text-[11px] font-bold text-white rounded hover:bg-blue-600 transition-colors cursor-default";
+            span.innerText = v;
+            dataGrid.appendChild(span);
+        });
+
+        // Generar Soluciones (Lógica: Li inicial 11, Ls = Li + A - 1 para enteros)
+        const solutions = [];
+        let currentFi = 0;
+        let currentHi = 0;
+        
+        // Necesitaremos unas 13 clases para llegar al 88 con amplitud de 6
+        for(let i = 0; i < 13; i++) {
+            let li = (i === 0) ? xMin : (solutions[i-1].ls + 1);
+            let ls = li + (A - 1); 
+            let xi = (li + ls) / 2;
+            let fi = data.filter(v => v >= li && v <= ls).length;
+            
+            currentFi += fi;
+            let hi = parseFloat((fi / n).toFixed(2));
+            currentHi = parseFloat((currentFi / n).toFixed(2));
+            let pi = Math.round(hi * 100);
+            let Pi = Math.round(currentHi * 100);
+
+            solutions.push({ li, ls, xi, fi, Fi: currentFi, hi, Hi: currentHi, pi, Pi });
+        }
+
+        // Renderizar Tabla
+        const tbody = document.getElementById('tableBody');
+        solutions.forEach((sol, idx) => {
+            const tr = document.createElement('tr');
+            tr.className = "border-b border-gray-100 hover:bg-blue-50/50 transition-colors";
+            
+            // Clase No.
+            const tdNo = document.createElement('td');
+            tdNo.className = "text-center font-bold text-slate-400 bg-slate-50 text-[10px] border-r border-gray-200";
+            tdNo.innerText = idx + 1;
+            tr.appendChild(tdNo);
+
+            // Inputs
+            const fields = ['li', 'ls', 'xi', 'fi', 'Fi', 'hi', 'Hi', 'pi', 'Pi'];
+            fields.forEach(field => {
+                const td = document.createElement('td');
+                td.className = "p-0 border-r border-gray-100 last:border-r-0";
+                const input = document.createElement('input');
+                input.className = "cell-input";
+                input.placeholder = ".";
+                input.oninput = (e) => validate(e.target, idx, field);
+                td.appendChild(input);
+                tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+        });
+
+        function validate(el, idx, field) {
+            const val = el.value.trim().replace(',', '.');
+            if(val === "") {
+                el.classList.remove('es-correcto', 'es-incorrecto');
+                updateScore();
+                return;
+            }
+
+            const userVal = parseFloat(val);
+            const correctVal = solutions[idx][field];
+
+            // Tolerancia para decimales
+            const isCorrect = (Math.abs(userVal - correctVal) < 0.01);
+
+            if(isCorrect) {
+                el.classList.add('es-correcto');
+                el.classList.remove('es-incorrecto');
+            } else {
+                el.classList.add('es-incorrecto');
+                el.classList.remove('es-correcto');
+            }
+            updateScore();
+        }
+
+        function updateScore() {
+            const count = document.querySelectorAll('.es-correcto').length;
+            const total = solutions.length * 9;
+            document.getElementById('score').innerText = `${count} / ${total}`;
+        }
+    </script>
+</body>
+</html>
